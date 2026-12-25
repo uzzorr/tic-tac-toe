@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tic-tac-toe</title>
+<meta name="description" content="Classic tic-tac-toe for two people or against the computer. No ads, no settings, works offline.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tic-tac-toe">
+<style>
+/* One light palette in both themes: black lines on white are part of the game. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--soft:#5c5c5c;--x:#8f1119;--o:#132f7c;--line:clamp(4px,1.1vmin,8px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.3 system-ui,-apple-system,sans-serif;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #111;outline-offset:-8px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+.screen{height:100%;display:grid;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.mark{display:block;fill:none;stroke-width:13;stroke-linecap:round;overflow:visible}
+.mark.x{stroke:var(--x)}.mark.o{stroke:var(--o)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.menu{grid-template-rows:auto minmax(0,1fr) auto}
+.menu header{padding:26px 20px 22px;text-align:center}
+.menu h1{font-size:clamp(34px,10vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.menu header p{margin-top:8px;font-size:19px;color:var(--soft)}
+.pick{display:grid;grid-template-rows:1fr 1fr;gap:var(--line);background:var(--ink);border:var(--line) solid var(--ink);margin:0 10px}
+.pick button{background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;font-size:clamp(23px,6.4vw,32px);font-weight:700}
+.pick button:active{background:#f0f0f0}
+.pick .art{display:flex;gap:18px;align-items:center}
+.pick .art svg{width:clamp(54px,11vh,104px);height:clamp(54px,11vh,104px)}
+.pick .big svg{width:clamp(90px,18vh,190px);height:clamp(90px,18vh,190px)}
+.pick .device{stroke:var(--ink);stroke-width:7;stroke-linejoin:round}
+.pick small{font-size:17px;font-weight:500;color:var(--soft)}
+.foot{min-height:64px;display:grid;place-items:center;padding:8px 20px;text-align:center;color:var(--soft)}
+.foot button{min-height:48px;padding:0 28px;color:var(--ink);font-weight:700}
+@media (orientation:landscape) and (max-height:560px){
+  .menu header{padding:10px 20px}.menu header p{margin-top:2px}
+  .pick{grid-template:1fr/1fr 1fr}.foot{min-height:52px;padding-block:2px}
+}
+</style>
+
+<main class="screen menu" id="start">
+  <header><h1>Tic-tac-toe</h1><p>Who do you want to play against?</p></header>
+  <div class="pick">
+    <button id="vsHuman">
+      <span class="art" aria-hidden="true">
+        <svg class="mark x" viewBox="0 0 100 100"><path d="M14 14 86 86M86 14 14 86"/></svg>
+        <svg class="mark o" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/></svg>
+      </span>Another person
+    </button>
+    <button id="vsComputer">
+      <span class="art" aria-hidden="true">
+        <svg class="mark device" viewBox="0 0 100 100"><rect x="6" y="12" width="88" height="58" rx="7"/><path d="M34 90h32M50 70v20"/><path d="M30 32 48 50M48 32 30 50" stroke="#8f1119"/><circle cx="68" cy="41" r="9.500" stroke="#132f7c"/></svg>
+      </span>The computer
+    </button>
+  </div>
+  <div class="foot"><p id="last"></p></div>
+</main>
+
+<main class="screen menu" id="symbol" hidden>
+  <header><h1>X or O?</h1><p>Choose your symbol</p></header>
+  <div class="pick">
+    <button id="beX" class="big" aria-label="Play as X. You start the first game."><svg class="mark x" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 14 86 86M86 14 14 86"/></svg><small>You start the first game</small></button>
+    <button id="beO" class="big" aria-label="Play as O. The computer starts the first game."><svg class="mark o" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/></svg><small>The computer starts the first game</small></button>
+  </div>
+  <div class="foot"><button id="back">Back</button></div>
+</main>
+
+<style>
+.game{grid-template-rows:auto minmax(0,1fr) auto}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 16px 0;gap:8px}
+.side{display:grid;grid-template-columns:auto auto;column-gap:9px;align-items:center;justify-content:start;padding-bottom:7px;border-bottom:5px solid transparent}
+.side:last-child{justify-content:end}
+.side svg{width:24px;height:24px;stroke-width:16}
+.side b{font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.side span{grid-column:1/-1;font-size:16px;white-space:nowrap}
+.side.turn.x{border-color:var(--x)}.side.turn.o{border-color:var(--o)}
+.side:last-child span{text-align:right}
+#count{font-size:18px;font-weight:700;padding-bottom:12px;text-align:center}
+#count small{display:block;font-size:16px;font-weight:500}
+#status{height:74px;display:grid;place-content:center;text-align:center;padding:0 16px}
+#status strong{font-size:19px;font-weight:700}
+#status span{font-size:16px}
+#status.over{color:#fff;background:var(--ink)}
+#status.over.x{background:var(--x)}#status.over.o{background:var(--o)}
+#status.over strong{font-size:32px;font-weight:800;line-height:1.1}
+#board{position:relative;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:var(--line);background:var(--ink);border:var(--line) solid var(--ink);margin:8px 10px 0}
+.cell{position:relative;background:var(--bg);overflow:hidden}
+.cell svg{position:absolute;left:17%;top:17%;width:66%;height:66%}
+.cell path,.cell circle{stroke-dasharray:1;animation:draw .22s ease-out both}
+.cell path+path{animation-delay:.14s}
+.still .cell path,.still .cell circle{animation:none}
+#strike{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#strike line{stroke:var(--ink);stroke-width:clamp(9px,2.6vmin,18px);stroke-linecap:round;stroke-dasharray:1;animation:draw .4s .28s ease-out both}
+@keyframes draw{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+.end{padding:10px 16px}
+.end button{display:block;width:100%;max-width:420px;margin:auto;min-height:52px;border-radius:12px;background:var(--ink);color:#fff;font-size:19px;font-weight:700}
+.end button:focus-visible{outline-color:#fff;outline-offset:-9px}
+@media (max-height:560px){
+  #status{height:50px}#status.over strong{font-size:22px}#status span{font-size:14px}
+  .side b{font-size:24px}.end{padding-block:6px}.end button{min-height:44px}
+}
+/* phone turned sideways: score on the left, board on the right */
+@media (orientation:landscape) and (max-height:560px){
+  .game{grid-template:minmax(0,1fr) auto/minmax(250px,34%) minmax(0,1fr)}
+  #board{grid-column:2;grid-row:1/3;margin:10px 10px 10px 0}
+  .end{grid-column:1;grid-row:2;padding-bottom:12px}
+  #status{height:auto;min-height:96px;margin-top:8px}
+  #status.over{margin-inline:10px}
+}
+</style>
+
+<main class="screen game" id="game" hidden>
+  <div>
+    <div class="score">
+      <div class="side" id="s0"></div>
+      <div id="count"></div>
+      <div class="side" id="s1"></div>
+    </div>
+    <div id="status" aria-live="polite"><strong id="msg"></strong><span id="hint"></span></div>
+  </div>
+  <div id="board"></div>
+  <div class="end"><button id="endGame">End game</button></div>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const KEY = 'tictactoe-match';
+const COMPUTER_DELAY = 520;   // ms, so that the computer's move is easy to follow
+// The computer starts at level 1 and goes up one level each time the person wins.
+// win / block: chance that it sees its own winning move / your threat. best: chance of the perfect move otherwise.
+const LEVELS = [
+  {win: .60, block: .30, best: .10},
+  {win: .85, block: .60, best: .25},
+  {win: 1,   block: .85, best: .45},
+  {win: 1,   block: 1,   best: .70},
+  {win: 1,   block: 1,   best: .92}];   // even the top level can slip now and then
+
+// ---------- game state ----------
+// cells: 'X', 'O' or ''. marks[0] is player 1 / you, marks[1] is the other side; both keep their symbol.
+// X starts the first game. After that the winner starts, and after a draw the other player does.
+let m = null, overAt = 0, timer = 0;
+const newMatch = (computer, mine) => ({computer, marks: [mine, mine === 'X' ? 'O' : 'X'],
+  wins: [0, 0], draws: 0, game: 1, cells: Array(9).fill(''), turn: 'X', starter: 'X', level: 1});
+
+const winLine = c => LINES.find(([a, b, d]) => c[a] && c[a] === c[b] && c[a] === c[d]);
+const free = c => c.flatMap((v, i) => v ? [] : [i]);
+const other = s => s === 'X' ? 'O' : 'X';
+const nextStarter = () => { const l = winLine(m.cells); return l ? m.cells[l[0]] : other(m.starter ?? 'X'); };
+const nextLevel = () => {
+  const l = winLine(m.cells), won = l && m.cells[l[0]] === m.marks[0], now = m.level ?? 1;
+  return won ? Math.min(now + 1, LEVELS.length) : now;
+};
+const isOver = c => !!winLine(c) || !free(c).length;
+const name = i => m.computer ? ['You', 'Computer'][i] : ['Player 1', 'Player 2'][i];
+const verb = (i, one, many) => m.computer && i === 0 ? many : one;
+
+// ---------- computer ----------
+const finishing = (c, s) => free(c).find(i => { const t = c.slice(); t[i] = s; return winLine(t); });
+const value = (c, s, me) => {                    // +1 the computer wins, 0 draw, -1 it loses
+  if (winLine(c)) return s === me ? -1 : 1;
+  const open = free(c);
+  if (!open.length) return 0;
+  const all = open.map(i => { const t = c.slice(); t[i] = s; return value(t, other(s), me); });
+  return s === me ? Math.max(...all) : Math.min(...all);
+};
+const any = list => list[Math.floor(Math.random() * list.length)];
+const choose = (c, me, level) => {
+  const skill = LEVELS[level - 1], sees = chance => Math.random() < chance;
+  const win = finishing(c, me), block = finishing(c, other(me));
+  if (win !== undefined && sees(skill.win)) return win;
+  if (block !== undefined && sees(skill.block)) return block;
+  const open = free(c);
+  if (open.length === 9 || !sees(skill.best)) return any(open);
+  const scored = open.map(i => { const t = c.slice(); t[i] = me; return [i, value(t, other(me), me)]; });
+  const top = Math.max(...scored.map(x => x[1]));
+  return any(scored.filter(x => x[1] === top).map(x => x[0]));
+};
+
+// ---------- sound ----------
+let audio = null;
+const unlock = () => {                           // phones allow sound only after a tap
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch { audio = null; }
+};
+const fanfare = () => {
+  if (!audio) return;
+  const t0 = audio.currentTime + 0.25;
+  [[523.25, 0, .16], [659.25, .13, .16], [783.99, .26, .16], [1046.5, .39, .75], [783.99, .39, .75], [659.25, .39, .75]]
+    .forEach(([freq, at, length]) => {
+      const tone = audio.createOscillator(), volume = audio.createGain();
+      tone.type = 'triangle'; tone.frequency.value = freq;
+      volume.gain.setValueAtTime(0.0001, t0 + at);
+      volume.gain.exponentialRampToValueAtTime(0.2, t0 + at + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, t0 + at + length);
+      tone.connect(volume).connect(audio.destination);
+      tone.start(t0 + at); tone.stop(t0 + at + length + 0.05);
+    });
+};
+
+// ---------- drawing ----------
+const markSvg = s => s === 'X'
+  ? '<svg class="mark x" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M10 10 90 90"/><path pathLength="1" d="M90 10 10 90"/></svg>'
+  : '<svg class="mark o" viewBox="0 0 100 100" aria-hidden="true"><circle pathLength="1" cx="50" cy="50" r="42" transform="rotate(-90 50 50)"/></svg>';
+$('board').innerHTML = Array.from({length: 9}, (_, i) => `<button class="cell" data-i="${i}"></button>`).join('')
+  + '<svg id="strike" aria-hidden="true"></svg>';
+const cellEls = [...document.querySelectorAll('.cell')];
+
+const show = id => ['start', 'symbol', 'game'].forEach(s => { $(s).hidden = s !== id; });
+
+const leadText = () => {
+  const [a, b] = m.wins;
+  if (a === b) return a ? "It's a tie" : 'No wins yet';
+  const i = a > b ? 0 : 1;
+  return `${name(i)} ${verb(i, 'leads', 'lead')} ${Math.max(a, b)} to ${Math.min(a, b)}`;
+};
+
+const drawTop = () => {
+  const line = winLine(m.cells), over = isOver(m.cells);
+  [0, 1].forEach(i => {
+    const s = m.marks[i], el = $('s' + i);
+    el.className = `side ${s.toLowerCase()}${!over && m.turn === s ? ' turn' : ''}`;
+    el.innerHTML = `${markSvg(s)}<b>${m.wins[i]}</b><span>${name(i)}</span>`;
+  });
+  $('count').innerHTML = `Game ${+m.game}${m.computer ? `<small>Level ${+(m.level ?? 1)}</small>` : ''}`;
+  const winner = line && m.cells[line[0]];
+  $('status').className = over ? `over ${winner ? winner.toLowerCase() : ''}` : '';
+  if (over) {
+    const i = m.marks.indexOf(winner);
+    $('msg').textContent = winner ? `${name(i)} ${verb(i, 'wins', 'win')}!` : "It's a draw";
+    const n = m.marks.indexOf(nextStarter());
+    $('hint').textContent = `${m.computer && nextLevel() > (m.level ?? 1) ? `Tap for level ${nextLevel()}` : 'Tap for a new game'}. ${name(n)} ${verb(n, 'starts', 'start')}.`;
+  } else { $('msg').textContent = leadText(); $('hint').textContent = ''; }
+};
+
+const drawCell = i => {
+  const s = m.cells[i];
+  cellEls[i].innerHTML = s ? markSvg(s) : '';
+  cellEls[i].setAttribute('aria-label', `Row ${Math.floor(i / 3) + 1}, column ${i % 3 + 1}, ${s || 'empty'}`);
+};
+
+const drawStrike = () => {
+  const line = winLine(m.cells);
+  if (!line) { $('strike').innerHTML = ''; return; }
+  const mid = n => 100 * (2 * n + 1) / 6, [a, , b] = line;
+  const [ax, ay, bx, by] = [mid(a % 3), mid(Math.floor(a / 3)), mid(b % 3), mid(Math.floor(b / 3))];
+  const reach = (from, to) => from + (from - to) * 0.17;  // run a little past the outer symbols
+  $('strike').innerHTML = `<line pathLength="1" x1="${reach(ax, bx)}%" y1="${reach(ay, by)}%" x2="${reach(bx, ax)}%" y2="${reach(by, ay)}%"/>`;
+};
+
+const drawAll = () => { cellEls.forEach((_, i) => drawCell(i)); drawStrike(); drawTop(); };
+
+// ---------- remembering an unfinished match on this phone ----------
+const save = () => { try { m ? localStorage.setItem(KEY, JSON.stringify(m)) : localStorage.removeItem(KEY); } catch {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+
+// ---------- playing ----------
+const computerTurn = () => m && m.computer && !isOver(m.cells) && m.turn === m.marks[1];
+const think = () => {
+  clearTimeout(timer);
+  if (computerTurn()) timer = setTimeout(() => place(choose(m.cells, m.turn, m.level ?? 1)), COMPUTER_DELAY);
+};
+const place = i => {
+  if (m.cells[i] || isOver(m.cells)) return;
+  $('board').classList.remove('still');
+  m.cells[i] = m.turn;
+  const line = winLine(m.cells);
+  if (line) { m.wins[m.marks.indexOf(m.turn)]++; fanfare(); }
+  else if (!free(m.cells).length) m.draws++;
+  if (isOver(m.cells)) overAt = Date.now();
+  m.turn = other(m.turn);
+  drawCell(i); drawStrike(); drawTop(); save(); think();
+};
+const nextGame = () => {
+  m.level = nextLevel(); m.starter = m.turn = nextStarter();
+  m.game++; m.cells = Array(9).fill('');
+  drawAll(); save(); think();
+};
+const begin = match => { m = match; show('game'); drawAll(); save(); think(); };
+const endMatch = () => {
+  clearTimeout(timer);
+  const [a, b] = m.wins;
+  $('last').textContent = a + b + m.draws
+    ? `Last match: ${name(0)} ${a}, ${name(1)} ${b}${m.draws ? `, draws ${m.draws}` : ''}` : '';
+  m = null; save(); show('start');
+};
+
+document.addEventListener('click', unlock, true);
+$('vsHuman').addEventListener('click', () => begin(newMatch(false, 'X')));
+$('vsComputer').addEventListener('click', () => show('symbol'));
+$('beX').addEventListener('click', () => begin(newMatch(true, 'X')));
+$('beO').addEventListener('click', () => begin(newMatch(true, 'O')));
+$('back').addEventListener('click', () => show('start'));
+$('game').addEventListener('click', e => {
+  if (e.target.closest('#endGame')) return endMatch();
+  if (isOver(m.cells)) { if (Date.now() - overAt > 700) nextGame(); return; } // ignore a double tap
+  const cell = e.target.closest('.cell');
+  if (cell && !computerTurn()) place(+cell.dataset.i);
+});
+
+const start = () => {
+  const saved = load();
+  if (saved?.cells?.length === 9) { $('board').classList.add('still'); begin(saved); }
+};
+start();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // offline play
+}
+</script>
+</body>
+</html>
